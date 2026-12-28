@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
@@ -14,6 +13,32 @@ function Home() {
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [wishlistIds, setWishlistIds] = useState([]);
+
+  useEffect(() => {
+    const fetchWishlistIds = async () => {
+      const token = localStorage.getItem("shopkartToken");
+      if (!token) return;
+
+      try {
+        const response = await axios.get(
+          "http://localhost:5000/api/wishlist",
+          {
+            headers: { Authorization: `Bearer ${token}` }
+          }
+        );
+
+        const ids = (response.data.wishlist || []).map(
+          (product) => product._id
+        );
+        setWishlistIds(ids);
+      } catch (error) {
+        console.log("Wishlist fetch error:", error);
+      }
+    };
+
+    fetchWishlistIds();
+  }, []);
 
   const [user, setUser] = useState(() => {
     try {
@@ -66,6 +91,45 @@ function Home() {
 
     fetchProducts();
   }, []);
+
+  const addToWishlist = async (productId) => {
+    const token = localStorage.getItem("shopkartToken");
+
+    if (!token) {
+      alert("Please login first!");
+      navigate("/login");
+      return;
+    }
+
+    try {
+      if (wishlistIds.includes(productId)) {
+        await axios.delete(
+          `http://localhost:5000/api/wishlist/remove/${productId}`,
+          {
+            headers: { Authorization: `Bearer ${token}` }
+          }
+        );
+
+        setWishlistIds((prev) =>
+          prev.filter((id) => id !== productId)
+        );
+        alert("Product removed from Wishlist!");
+      } else {
+        await axios.post(
+          "http://localhost:5000/api/wishlist/add",
+          { productId },
+          {
+            headers: { Authorization: `Bearer ${token}` }
+          }
+        );
+
+        setWishlistIds((prev) => [...prev, productId]);
+        alert("Product added to Wishlist!");
+      }
+    } catch (err) {
+      alert(err.response?.data?.message || "Something went wrong!");
+    }
+  };
 
   const categories = [
     {
@@ -152,6 +216,33 @@ function Home() {
             {discount > 0 && (
               <span className="sk-discount">{discount}% OFF</span>
             )}
+
+            <button
+              type="button"
+              onClick={() => addToWishlist(product._id)}
+              title={
+                wishlistIds.includes(product._id)
+                  ? "Remove from Wishlist"
+                  : "Add to Wishlist"
+              }
+              aria-label="Toggle Wishlist"
+              style={{
+                position: "absolute",
+                top: "10px",
+                right: "10px",
+                width: "38px",
+                height: "38px",
+                borderRadius: "50%",
+                border: "none",
+                background: "#fff",
+                color: "#e63946",
+                fontSize: "23px",
+                cursor: "pointer",
+                boxShadow: "0 2px 8px rgba(0,0,0,0.15)"
+              }}
+            >
+              {wishlistIds.includes(product._id) ? "❤️" : "♡"}
+            </button>
           </div>
 
           <div className="sk-product-info">
@@ -187,8 +278,6 @@ function Home() {
 
   return (
     <div className="shopkart-home">
-
-      {/* TOP OFFER BAR */}
       <div className="sk-topbar">
         <div className="container d-flex justify-content-between align-items-center">
           <small>
@@ -203,13 +292,10 @@ function Home() {
         </div>
       </div>
 
-      {/* STICKY HEADER */}
       <div className="sk-sticky-shell">
-
         <header className="sk-header">
           <div className="container">
             <div className="sk-header-main">
-
               <Link to="/" className="sk-logo">
                 <span className="sk-logo-icon">🛍️</span>
                 ShopKart
@@ -234,7 +320,6 @@ function Home() {
               </div>
 
               <div className="sk-header-actions">
-
                 {user ? (
                   <>
                     <Link to="/account" className="sk-header-action">
@@ -262,39 +347,36 @@ function Home() {
                       <small>Login</small>
                     </Link>
 
-                    <Link
-                      to="/signup"
-                      className="sk-header-action"
-                    >
+                    <Link to="/signup" className="sk-header-action">
                       <span>✚</span>
                       <small>Create Account</small>
                     </Link>
                   </>
                 )}
 
-                <button
-                  className="sk-header-action"
-                  onClick={() => alert("Wishlist feature coming soon!")}
-                >
+                <Link to="/wishlist" className="sk-header-action">
                   <span>♡</span>
                   <small>Wishlist</small>
-                </button>
+                </Link>
+
+                {/* MY ORDERS BUTTON */}
+                <Link to="/myorders" className="sk-header-action">
+                  <span>📦</span>
+                  <small>My Orders</small>
+                </Link>
 
                 <Link to="/cart" className="sk-header-action">
                   <span>🛒</span>
                   <small>Cart ({cartCount})</small>
                 </Link>
-
               </div>
             </div>
           </div>
         </header>
 
-        {/* CATEGORY NAVIGATION */}
         <nav className="sk-category-nav">
           <div className="container">
             <div className="sk-category-menu">
-
               <button
                 className="sk-all-category"
                 onClick={() => openCategory("All")}
@@ -321,16 +403,13 @@ function Home() {
               <a href="#deals" className="sk-nav-link">
                 Deals <span className="sk-hot">HOT</span>
               </a>
-
             </div>
           </div>
         </nav>
       </div>
 
-      {/* FILTERED PRODUCTS */}
       {showFilteredProducts && (
         <section className="container sk-results-section" id="products">
-
           <div className="sk-section-heading">
             <div>
               <h2>
@@ -367,7 +446,6 @@ function Home() {
         </section>
       )}
 
-      {/* HOMEPAGE CONTENT */}
       {!showFilteredProducts && (
         <>
           <section className="container sk-hero-wrapper">
@@ -451,7 +529,10 @@ function Home() {
                 <h2>🔥 Trending Deals</h2>
                 <p>Limited Time Offers on Top Products</p>
                 <div className="sk-deal-timer">⏰ Special shopping offers</div>
-                <button onClick={() => openCategory("All")} className="sk-deals-button">
+                <button
+                  onClick={() => openCategory("All")}
+                  className="sk-deals-button"
+                >
                   View All Products →
                 </button>
               </div>
@@ -525,7 +606,6 @@ function Home() {
         </>
       )}
 
-      {/* FOOTER */}
       <footer className="sk-footer">
         <div className="container text-center">
           <h2>ShopKart<span>.</span></h2>
@@ -535,6 +615,8 @@ function Home() {
             <a href="#categories">Categories</a>
             <a href="#products">Shop</a>
             <Link to="/cart">My Cart</Link>
+            <Link to="/wishlist">My Wishlist</Link>
+            <Link to="/myorders">My Orders</Link>
           </div>
 
           <hr />
@@ -544,7 +626,6 @@ function Home() {
           </small>
         </div>
       </footer>
-
     </div>
   );
 }

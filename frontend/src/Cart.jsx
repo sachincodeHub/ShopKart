@@ -183,13 +183,11 @@ function Cart() {
                 </div>
 
                 <button
-                  className="btn btn-primary btn-lg w-100"
-                  onClick={() =>
-                    alert("Checkout feature coming soon!")
-                  }
-                >
-                  Proceed to Checkout
-                </button>
+  className="btn btn-primary btn-lg w-100"
+  onClick={() => navigate("/checkout")}
+>
+  Proceed to Checkout
+</button>
 
               </div>
             </div>

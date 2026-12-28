@@ -155,4 +155,194 @@ const updateProfile = async (req, res) => {
     }
 };
 
-module.exports = { signup, login, updateProfile };
+
+// ADD USER ADDRESS
+const addAddress = async (req, res) => {
+    try {
+        const {
+            fullName,
+            phone,
+            street,
+            city,
+            state,
+            pincode,
+            country
+        } = req.body;
+
+        if (
+            !fullName ||
+            !phone ||
+            !street ||
+            !city ||
+            !state ||
+            !pincode
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Please fill all required address fields"
+            });
+        }
+
+        const user = await User.findById(req.user.id);
+
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: "User not found"
+            });
+        }
+
+        user.address.push({
+            fullName,
+            phone,
+            street,
+            city,
+            state,
+            pincode,
+            country: country || "India"
+        });
+
+        await user.save();
+
+        res.status(201).json({
+            success: true,
+            message: "Address added successfully",
+            addresses: user.address
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message
+        });
+    }
+};
+// GET USER ADDRESSES
+const getAddresses = async (req, res) => {
+    try {
+        const user = await User.findById(req.user.id).select("address");
+
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: "User not found"
+            });
+        }
+
+        res.status(200).json({
+            success: true,
+            addresses: user.address || []
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message
+        });
+    }
+};
+// UPDATE USER ADDRESS
+const updateAddress = async (req, res) => {
+    try {
+        const { addressId } = req.params;
+
+        const {
+            fullName,
+            phone,
+            street,
+            city,
+            state,
+            pincode,
+            country
+        } = req.body;
+
+        const user = await User.findById(req.user.id);
+
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: "User not found"
+            });
+        }
+
+        const address = user.address.id(addressId);
+
+        if (!address) {
+            return res.status(404).json({
+                success: false,
+                message: "Address not found"
+            });
+        }
+
+        address.fullName = fullName;
+        address.phone = phone;
+        address.street = street;
+        address.city = city;
+        address.state = state;
+        address.pincode = pincode;
+        address.country = country || "India";
+
+        await user.save();
+
+        res.status(200).json({
+            success: true,
+            message: "Address updated successfully",
+            addresses: user.address
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message
+        });
+    }
+};
+// DELETE USER ADDRESS
+const deleteAddress = async (req, res) => {
+    try {
+        const { addressId } = req.params;
+
+        const user = await User.findById(req.user.id);
+
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: "User not found"
+            });
+        }
+
+        const address = user.address.id(addressId);
+
+        if (!address) {
+            return res.status(404).json({
+                success: false,
+                message: "Address not found"
+            });
+        }
+
+        address.deleteOne();
+
+        await user.save();
+
+        res.status(200).json({
+            success: true,
+            message: "Address deleted successfully",
+            addresses: user.address
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message
+        });
+    }
+};
+module.exports = {
+    signup,
+    login,
+    updateProfile,
+    addAddress,
+    getAddresses,
+    updateAddress,
+    deleteAddress
+};

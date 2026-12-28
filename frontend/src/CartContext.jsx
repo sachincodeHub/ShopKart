@@ -49,6 +49,11 @@ function CartProvider({ children }) {
     );
   };
 
+  // CLEAR CART
+  const clearCart = () => {
+    setCartItems([]);
+  };
+
   const cartCount = cartItems.reduce(
     (total, item) => total + item.quantity,
     0
@@ -61,6 +66,7 @@ function CartProvider({ children }) {
         addToCart,
         removeFromCart,
         updateQuantity,
+        clearCart,
         cartCount
       }}
     >
